@@ -1,0 +1,9 @@
+[package]
+name = "valix-backend"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+shared = { package = "valix-shared", path = "../../crates/shared" }
