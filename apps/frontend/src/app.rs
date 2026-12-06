@@ -1,3 +1,5 @@
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::{spawn_local, JsFuture};
 use yew::prelude::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -37,11 +39,12 @@ impl Theme {
     }
 }
 
+#[derive(Clone, PartialEq)]
 struct ProductRow {
     name: &'static str,
     category: &'static str,
     barcode: &'static str,
-    image_url: &'static str,
+    image_url: String,
     lot: &'static str,
     qty: &'static str,
     expiry: &'static str,
@@ -56,13 +59,46 @@ struct AlertRow {
     kind: &'static str,
 }
 
+async fn fetch_image_by_name(name: &str) -> Option<String> {
+    let query: String = name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { ' ' })
+        .collect();
+    let query = query.split_whitespace().collect::<Vec<_>>().join("+");
+    let url = format!(
+        "https://world.openfoodfacts.org/cgi/search.pl?search_terms={}&search_simple=1&action=process&json=1&page_size=1&fields=product_name,image_front_small_url,image_url",
+        query
+    );
+
+    let window = web_sys::window()?;
+    let resp_value = JsFuture::from(window.fetch_with_str(&url)).await.ok()?;
+    let resp: web_sys::Response = resp_value.dyn_into().ok()?;
+    let json = JsFuture::from(resp.json().ok()?).await.ok()?;
+    let products = js_sys::Reflect::get(&json, &"products".into()).ok()?;
+    let first = js_sys::Array::from(&products).get(0);
+    if first.is_undefined() || first.is_null() {
+        return None;
+    }
+    let img = js_sys::Reflect::get(&first, &"image_front_small_url".into())
+        .ok()
+        .and_then(|v| v.as_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            js_sys::Reflect::get(&first, &"image_url".into())
+                .ok()
+                .and_then(|v| v.as_string())
+                .filter(|s| !s.is_empty())
+        });
+    img
+}
+
 fn products() -> Vec<ProductRow> {
     vec![
         ProductRow {
             name: "Iogurte Natural 170g",
             category: "Laticínios",
             barcode: "7891000289102",
-            image_url: "https://images.openfoodfacts.org/images/products/789/100/028/9102/front_pt.24.200.jpg",
+            image_url: String::new(),
             lot: "L-2041",
             qty: "24 un",
             expiry: "06/12/2026",
@@ -73,7 +109,7 @@ fn products() -> Vec<ProductRow> {
             name: "Leite Integral 1L",
             category: "Laticínios",
             barcode: "7898215151708",
-            image_url: "https://images.openfoodfacts.org/images/products/789/821/515/1708/front_pt.69.200.jpg",
+            image_url: String::new(),
             lot: "L-1988",
             qty: "36 un",
             expiry: "09/12/2026",
@@ -84,7 +120,7 @@ fn products() -> Vec<ProductRow> {
             name: "Nescau 400g",
             category: "Mercearia",
             barcode: "7891000053508",
-            image_url: "https://images.openfoodfacts.org/images/products/789/100/005/3508/front_pt.115.200.jpg",
+            image_url: String::new(),
             lot: "L-2003",
             qty: "18 un",
             expiry: "14/12/2026",
@@ -95,7 +131,7 @@ fn products() -> Vec<ProductRow> {
             name: "Suco de Laranja 1L",
             category: "Bebidas",
             barcode: "7894900031515",
-            image_url: "https://images.openfoodfacts.org/images/products/789/490/003/1515/front_pt.45.200.jpg",
+            image_url: String::new(),
             lot: "L-2110",
             qty: "40 un",
             expiry: "28/12/2026",
@@ -106,7 +142,7 @@ fn products() -> Vec<ProductRow> {
             name: "Pão Integral 500g",
             category: "Padaria",
             barcode: "7896002301644",
-            image_url: "https://images.openfoodfacts.org/images/products/789/600/230/1644/front_pt.31.200.jpg",
+            image_url: String::new(),
             lot: "L-2155",
             qty: "12 un",
             expiry: "05/12/2026",
@@ -149,6 +185,26 @@ fn alerts() -> Vec<AlertRow> {
 pub fn app() -> Html {
     let page = use_state(|| Page::Dashboard);
     let theme = use_state(|| Theme::Light);
+    let items = use_state(products);
+
+    {
+        let items = items.clone();
+        use_effect_with((), move |_| {
+            let items = items.clone();
+            spawn_local(async move {
+                let mut current = (*items).clone();
+                for (idx, product) in current.clone().iter().enumerate() {
+                    if let Some(img) = fetch_image_by_name(product.name).await {
+                        if let Some(row) = current.get_mut(idx) {
+                            row.image_url = img;
+                            items.set(current.clone());
+                        }
+                    }
+                }
+            });
+            || ()
+        });
+    }
 
     let toggle_theme = {
         let theme = theme.clone();
@@ -217,8 +273,8 @@ pub fn app() -> Html {
                 </header>
 
                 { match *page {
-                    Page::Dashboard => view_dashboard(page.clone()),
-                    Page::Products => view_products(),
+                    Page::Dashboard => view_dashboard(page.clone(), (*items).clone()),
+                    Page::Products => view_products((*items).clone()),
                     Page::Alerts => view_alerts(),
                     Page::Settings => view_settings(*theme),
                 }}
@@ -238,8 +294,7 @@ fn nav_item(target: Page, current: Page, page: UseStateHandle<Page>, label: &'st
     }
 }
 
-fn view_dashboard(page: UseStateHandle<Page>) -> Html {
-    let items = products();
+fn view_dashboard(page: UseStateHandle<Page>, items: Vec<ProductRow>) -> Html {
     let recent: Vec<_> = items.into_iter().take(4).collect();
     let alert_items = alerts();
     let alert_preview: Vec<_> = alert_items.into_iter().take(3).collect();
@@ -278,7 +333,7 @@ fn view_dashboard(page: UseStateHandle<Page>) -> Html {
                                     <tr>
                                         <td>
                                             <div class="product-main">
-                                                <img class="product-thumb" src={p.image_url} alt={p.name} loading="lazy" />
+                                                <img class="product-thumb" src={p.image_url.clone()} alt={p.name} loading="lazy" />
                                                 <div class="product-cell">
                                                     <span class="product-name">{ p.name }</span>
                                                     <span class="product-meta">{ format!("{} • {}", p.category, p.barcode) }</span>
@@ -323,8 +378,7 @@ fn view_dashboard(page: UseStateHandle<Page>) -> Html {
     }
 }
 
-fn view_products() -> Html {
-    let items = products();
+fn view_products(items: Vec<ProductRow>) -> Html {
     html! {
         <section class="panel">
             <div class="panel-header">
@@ -360,7 +414,7 @@ fn view_products() -> Html {
                             <tr>
                                 <td>
                                     <div class="product-main">
-                                        <img class="product-thumb" src={p.image_url} alt={p.name} loading="lazy" />
+                                        <img class="product-thumb" src={p.image_url.clone()} alt={p.name} loading="lazy" />
                                         <div class="product-cell">
                                             <span class="product-name">{ p.name }</span>
                                             <span class="product-meta">{ format!("{} • {}", p.category, p.barcode) }</span>
