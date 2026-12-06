@@ -37,6 +37,30 @@ impl Theme {
             Theme::Dark => Theme::Light,
         }
     }
+
+    fn from_attr(value: &str) -> Option<Self> {
+        match value {
+            "light" => Some(Theme::Light),
+            "dark" => Some(Theme::Dark),
+            _ => None,
+        }
+    }
+}
+
+const THEME_KEY: &str = "valix-theme";
+
+fn load_theme() -> Theme {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(THEME_KEY).ok().flatten())
+        .and_then(|v| Theme::from_attr(&v))
+        .unwrap_or(Theme::Light)
+}
+
+fn save_theme(theme: Theme) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(THEME_KEY, theme.as_attr());
+    }
 }
 
 #[derive(Clone, PartialEq)]
@@ -184,7 +208,7 @@ fn alerts() -> Vec<AlertRow> {
 #[function_component(App)]
 pub fn app() -> Html {
     let page = use_state(|| Page::Dashboard);
-    let theme = use_state(|| Theme::Light);
+    let theme = use_state(load_theme);
     let items = use_state(products);
 
     {
@@ -208,7 +232,11 @@ pub fn app() -> Html {
 
     let toggle_theme = {
         let theme = theme.clone();
-        Callback::from(move |_| theme.set(theme.toggle()))
+        Callback::from(move |_| {
+            let next = theme.toggle();
+            save_theme(next);
+            theme.set(next);
+        })
     };
 
     let (title, subtitle) = match *page {
