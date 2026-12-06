@@ -40,6 +40,8 @@ impl Theme {
 struct ProductRow {
     name: &'static str,
     category: &'static str,
+    barcode: &'static str,
+    image_url: &'static str,
     lot: &'static str,
     qty: &'static str,
     expiry: &'static str,
@@ -59,6 +61,8 @@ fn products() -> Vec<ProductRow> {
         ProductRow {
             name: "Iogurte Natural 170g",
             category: "Laticínios",
+            barcode: "7891000289102",
+            image_url: "https://images.openfoodfacts.org/images/products/789/100/028/9102/front_pt.24.200.jpg",
             lot: "L-2041",
             qty: "24 un",
             expiry: "06/12/2026",
@@ -68,6 +72,8 @@ fn products() -> Vec<ProductRow> {
         ProductRow {
             name: "Leite Integral 1L",
             category: "Laticínios",
+            barcode: "7898215151708",
+            image_url: "https://images.openfoodfacts.org/images/products/789/821/515/1708/front_pt.69.200.jpg",
             lot: "L-1988",
             qty: "36 un",
             expiry: "09/12/2026",
@@ -75,8 +81,10 @@ fn products() -> Vec<ProductRow> {
             status_kind: "warning",
         },
         ProductRow {
-            name: "Queijo Mussarela 500g",
-            category: "Frios",
+            name: "Nescau 400g",
+            category: "Mercearia",
+            barcode: "7891000053508",
+            image_url: "https://images.openfoodfacts.org/images/products/789/100/005/3508/front_pt.115.200.jpg",
             lot: "L-2003",
             qty: "18 un",
             expiry: "14/12/2026",
@@ -86,6 +94,8 @@ fn products() -> Vec<ProductRow> {
         ProductRow {
             name: "Suco de Laranja 1L",
             category: "Bebidas",
+            barcode: "7894900031515",
+            image_url: "https://images.openfoodfacts.org/images/products/789/490/003/1515/front_pt.45.200.jpg",
             lot: "L-2110",
             qty: "40 un",
             expiry: "28/12/2026",
@@ -95,6 +105,8 @@ fn products() -> Vec<ProductRow> {
         ProductRow {
             name: "Pão Integral 500g",
             category: "Padaria",
+            barcode: "7896002301644",
+            image_url: "https://images.openfoodfacts.org/images/products/789/600/230/1644/front_pt.31.200.jpg",
             lot: "L-2155",
             qty: "12 un",
             expiry: "05/12/2026",
@@ -236,7 +248,7 @@ fn view_dashboard(page: UseStateHandle<Page>) -> Html {
         <>
             <section class="stats-grid">
                 { stat_card("Produtos cadastrados", "128", "No catálogo ativo", "neutral", icon_products()) }
-                { stat_card("Lotes ativos", "342", "Monitorados agora", "emerald", icon_box()) }
+                { stat_card("Lotes ativos", "342", "Monitorados agora", "primary", icon_box()) }
                 { stat_card("Próximos do vencimento", "12", "Precisam de atenção", "warning", icon_clock()) }
                 { stat_card("Vencidos", "3", "Remover do estoque", "danger", icon_alerts()) }
             </section>
@@ -265,9 +277,12 @@ fn view_dashboard(page: UseStateHandle<Page>) -> Html {
                                 { for recent.iter().map(|p| html!{
                                     <tr>
                                         <td>
-                                            <div class="product-cell">
-                                                <span class="product-name">{ p.name }</span>
-                                                <span class="product-meta">{ p.category }</span>
+                                            <div class="product-main">
+                                                <img class="product-thumb" src={p.image_url} alt={p.name} loading="lazy" />
+                                                <div class="product-cell">
+                                                    <span class="product-name">{ p.name }</span>
+                                                    <span class="product-meta">{ format!("{} • {}", p.category, p.barcode) }</span>
+                                                </div>
                                             </div>
                                         </td>
                                         <td>{ p.lot }</td>
@@ -344,9 +359,12 @@ fn view_products() -> Html {
                         { for items.iter().map(|p| html!{
                             <tr>
                                 <td>
-                                    <div class="product-cell">
-                                        <span class="product-name">{ p.name }</span>
-                                        <span class="product-meta">{ p.category }</span>
+                                    <div class="product-main">
+                                        <img class="product-thumb" src={p.image_url} alt={p.name} loading="lazy" />
+                                        <div class="product-cell">
+                                            <span class="product-name">{ p.name }</span>
+                                            <span class="product-meta">{ format!("{} • {}", p.category, p.barcode) }</span>
+                                        </div>
                                     </div>
                                 </td>
                                 <td>{ p.lot }</td>

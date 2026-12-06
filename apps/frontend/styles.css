@@ -28,24 +28,24 @@
 }
 
 [data-theme="dark"] {
-  --bg: #111816;
-  --bg-subtle: #18201d;
-  --surface: #171f1d;
-  --surface-2: #1b2422;
-  --sidebar: #141b19;
-  --border: #2a3532;
-  --text: #ecf2f0;
-  --muted: #9aa8a3;
-  --primary: #34b187;
-  --primary-hover: #43c395;
-  --primary-soft: #18302a;
+  --bg: #141414;
+  --bg-subtle: #1c1c1a;
+  --surface: #1a1a19;
+  --surface-2: #20201e;
+  --sidebar: #161615;
+  --border: #2f2f2b;
+  --text: #f2f1ed;
+  --muted: #a8a7a1;
+  --primary: #f0b45c;
+  --primary-hover: #f5c06f;
+  --primary-soft: #332a18;
   --danger: #f06a6a;
-  --danger-soft: #3a1f22;
+  --danger-soft: #3a2020;
   --warning: #f0b45c;
-  --warning-soft: #3a2f1a;
-  --success: #49c28a;
-  --success-soft: #183127;
-  --input: #141b19;
+  --warning-soft: #3a2d14;
+  --success: #57c98f;
+  --success-soft: #1e2d24;
+  --input: #161615;
 }
 
 *,
@@ -115,8 +115,8 @@ svg {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--primary), #5ac89f);
-  color: white;
+  background: linear-gradient(135deg, #e39a2d, #f0c06a);
+  color: #1a1a19;
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -320,7 +320,7 @@ svg {
   place-items: center;
 }
 
-.stat-icon.emerald { background: var(--primary-soft); color: var(--primary); }
+.stat-icon.primary { background: var(--primary-soft); color: var(--primary); }
 .stat-icon.warning { background: var(--warning-soft); color: var(--warning); }
 .stat-icon.danger { background: var(--danger-soft); color: var(--danger); }
 .stat-icon.neutral { background: var(--bg-subtle); color: var(--muted); }
@@ -659,4 +659,25 @@ tr:last-child td {
   .stats-grid { grid-template-columns: 1fr; }
   .topbar-actions { width: 100%; }
   .topbar-actions .btn { flex: 1; justify-content: center; }
+}
+
+/* Product thumbnail */
+.product-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.product-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.product-barcode {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
